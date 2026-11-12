@@ -1,0 +1,11 @@
+# Versao com parametros e condicoes: d(x) = disco com x unidades de material
+# Produz a mesma evolucao da Tabela 3 (com d(3) em vez de d3).
+axiom = n
+
+n -> p d(3)
+p -> e
+d(x) : x > 1  -> D d(x - 1)   # liberta um anel e diminui uma unidade
+d(x) : x <= 1 -> D            # ultima unidade: o disco desaparece
+D -> M
+M -> N
+N -> P [ l ] [ l ]
