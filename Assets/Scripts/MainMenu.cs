@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class MainMenu : MonoBehaviour
 {
@@ -6,11 +7,27 @@ public class MainMenu : MonoBehaviour
     {
         Debug.Log("Exit Game carregado");
 
-
-    #if UNITY_EDITOR
+#if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
-    #else
+#else
         Application.Quit();
-    #endif
-    }  
+#endif
+    }
+
+    public void StartGame()
+    {
+                SceneManager.LoadScene("Simulation");
+    }
+
+    public void RadiusButton()
+    {
+        Debug.Log("Radius Carregado");
+    }
+
+    public void LoadedWordButton()
+    {
+        Debug.Log("Loaded word carregado");    
+    }
+
+
 }
