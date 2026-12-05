@@ -13,12 +13,12 @@ public class PlanetSimulation : MonoBehaviour
     [SerializeField] private TextAsset rulesFile;
     [SerializeField] private float r = 3f;
 
-    private LSystemEngine engine;
+    private PlanetLSystem.LSystemEngine engine;
     private int view;
 
     private void Start()
     {
-        engine = LSystemEngine.FromText(rulesFile.text);
+        engine = PlanetLSystem.LSystemEngine.FromText(rulesFile.text);
         view = 0;
         Draw();
     }

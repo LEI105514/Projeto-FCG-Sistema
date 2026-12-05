@@ -9,16 +9,33 @@ public class LSystemEngine
     List<Production> productions;
     System.Random rng;   
 
-    public LSystemEngine(string axiom, List<Production> productions, int seed)
+    public LSystemEngine(string axiom, List<Production> productions, int seed, List<LSystemSymbol> startWord = null)
     {
         this.productions = productions;
         rng = new System.Random(seed);
-        history.Add(new List<LSystemSymbol> { new LSystemSymbol(axiom) });
+        if (startWord != null && startWord.Count > 0)
+            history.Add(startWord);                 // palavra escolhida no menu (Loaded Word)
+        else
+            history.Add(new List<LSystemSymbol> { new LSystemSymbol(axiom) });
     }
 
     public List<LSystemSymbol> CurrentWord
     {
         get { return history[currentStep]; }
+    }
+
+    public bool AtLastStep { get { return currentStep == history.Count - 1; } }
+
+    // nenhum simbolo da ultima palavra tem producao no ficheiro
+    public bool EvolutionEnded { get { return !CanDerive(history[history.Count - 1]); } }
+
+    public bool Finished { get { return AtLastStep && EvolutionEnded; } }
+
+    bool CanDerive(List<LSystemSymbol> word)
+    {
+        foreach (LSystemSymbol s in word)
+            if (productions.Exists(p => p.head == s.name)) return true;
+        return false;
     }
 
     public void StepForward()
@@ -29,6 +46,7 @@ public class LSystemEngine
             currentStep++;
             return;
         }
+        if (EvolutionEnded) return;   // verifica se é possivel derivar mais
         history.Add(Derive(CurrentWord));
         currentStep++;
     }
@@ -50,7 +68,10 @@ public class LSystemEngine
             if (options.Count == 0)
             {
                 
-                next.Add(new LSystemSymbol(s.name, s.alpha, s.beta));
+                LSystemSymbol copy = new LSystemSymbol(s.name, s.alpha, s.beta);
+                copy.angle = s.angle;     // mantem a fase
+                copy.spin = s.spin;
+                next.Add(copy);
                 continue;
             }
 
@@ -66,8 +87,19 @@ public class LSystemEngine
                 roll -= p.weight;
             }
 
+            bool phaseGiven = false;
             foreach (LSystemSymbol b in chosen.body)
-                next.Add(new LSystemSymbol(b.name, b.alpha, b.beta));
+            {
+                LSystemSymbol n = new LSystemSymbol(b.name, b.alpha, b.beta);
+                // Pc -> Pb -> Pa: o novo objeto herda a fase do anterior
+                if (s.IsOrbital && n.IsOrbital && !phaseGiven)
+                {
+                    n.angle = s.angle;
+                    n.spin = s.spin;
+                    phaseGiven = true;
+                }
+                next.Add(n);
+            }
         }
         return next;
     }
