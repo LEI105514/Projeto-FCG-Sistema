@@ -395,8 +395,8 @@ GameObject:
   - component: {fileID: 1745095946}
   - component: {fileID: 1745095945}
   - component: {fileID: 1745095944}
-  - component: {fileID: 1745095949}
   - component: {fileID: 1745095948}
+  - component: {fileID: 1745095949}
   m_Layer: 0
   m_Name: PlayerTest
   m_TagString: Untagged
@@ -534,11 +534,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1745095943}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f66b31b16a86ea4ba10e2979482cbb8, type: 3}
+  m_Script: {fileID: 11500000, guid: f36cba9e9f990d440ba4597d1d77ccff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  m_EditorClassIdentifier: Assembly-CSharp::NewMovement
   speed: 10
-  rotationSpeed: 160
+  boost: 4
+  sensitivity: 2
 --- !u!1 &2074494525
 GameObject:
   m_ObjectHideFlags: 0

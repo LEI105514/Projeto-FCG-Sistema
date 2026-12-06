@@ -1,0 +1,18 @@
+# ============================================================
+# Regras do L-System planetario (Tabela 2 do enunciado)
+# Formato:   predecessor [: condicao] -> sucessor
+#   - simbolos separados por espaco; [ e ] tambem sao simbolos
+#   - as producoes sao testadas por ordem: aplica-se a primeira valida
+#   - simbolo sem producao aplicavel e copiado (identidade): e, P, l, [, ]
+#   - linhas a comecar por # sao comentarios
+# ============================================================
+axiom = n
+
+n  -> p d3          # P1
+p  -> e             # P2
+d3 -> D d2          # P3
+d2 -> D d1          # P4
+d1 -> D             # P5
+D  -> M             # P6
+M  -> N             # P7
+N  -> P [ l ] [ l ] # P8
