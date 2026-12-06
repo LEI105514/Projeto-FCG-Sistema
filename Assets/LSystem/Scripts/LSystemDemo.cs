@@ -14,7 +14,7 @@ public class LSystemDemo : MonoBehaviour
     [SerializeField] private float autoInterval = 1.0f;   // segundos entre passos no modo auto
     [SerializeField] private bool logFullDerivation = true;
 
-    private LSystemEngine engine;
+    private PlanetLSystem.LSystemEngine engine;
     private int view;          // passo que está a ser mostrado
     private bool auto;
     private float timer;
@@ -27,7 +27,7 @@ public class LSystemDemo : MonoBehaviour
 
     private void Restart()
     {
-        engine = LSystemEngine.FromText(rulesFile.text);
+        engine = PlanetLSystem.LSystemEngine.FromText(rulesFile.text);
         view = 0;
         auto = false;
         timer = 0f;
@@ -36,7 +36,7 @@ public class LSystemDemo : MonoBehaviour
     // Deriva tudo numa instância à parte e escreve na consola (útil para o vídeo).
     private void LogFullDerivation()
     {
-        LSystemEngine e = LSystemEngine.FromText(rulesFile.text);
+        PlanetLSystem.LSystemEngine e = PlanetLSystem.LSystemEngine.FromText(rulesFile.text);
         while (e.Step()) { }
         for (int i = 0; i <= e.LastStep; i++)
             Debug.Log("Passo " + i + ": " + e.WordToString(i));
