@@ -14,6 +14,8 @@ public class SimulationManager : MonoBehaviour
         
         if (engine == null)
         {
+            // Usa a seed escolhida no menu (Phase 2 > Seed), guardada em GameSettings.
+            seed = GameSettings.seed;
             engine = new LSystemEngine(config.axiom, config.productions, seed);
             Draw();
         }
@@ -44,23 +46,25 @@ public class SimulationManager : MonoBehaviour
                 case "_]":
                     (local, origin) = stack.Pop();
                     break;
-                case "Nv": Spawn(origin + local, 3f, Color.gray); break;
-                case "Eb": Spawn(origin + local, config.radiusStar, new Color(1f, 0.5f, 0f)); break;
-                case "Ea": Spawn(origin + local, config.radiusStar, Color.yellow); break;
-                case "Pc": Spawn(origin + local, config.radiusPlanet, Color.gray); break;
-                case "Pb": Spawn(origin + local, config.radiusPlanet, new Color(0.6f, 0.4f, 0.2f)); break;
-                case "Pa": Spawn(origin + local, config.radiusPlanet, Color.cyan); break;
-                case "La": Spawn(origin + local, config.radiusMoon, Color.white); break;
+                case "Nv": Spawn(origin + local, 3f, Color.gray, "M_Nebula"); break;
+                case "Eb": Spawn(origin + local, config.radiusStar, new Color(1f, 0.5f, 0f), "M_ProtoStar"); break;
+                case "Ea": Spawn(origin + local, config.radiusStar, Color.yellow, "M_Star"); break;
+                case "Pc": Spawn(origin + local, config.radiusPlanet, Color.gray, "M_Planetesimal"); break;
+                case "Pb": Spawn(origin + local, config.radiusPlanet, new Color(0.6f, 0.4f, 0.2f), "M_Protoplanet"); break;
+                case "Pa": Spawn(origin + local, config.radiusPlanet, Color.cyan, "M_Planet"); break;
+                case "La": Spawn(origin + local, config.radiusMoon, Color.white, "M_Moon"); break;
             }
         }
     }
 
-    void Spawn(Vector3 pos, float radius, Color color)
+    // Cria uma esfera com o material (textura) indicado; a cor só é usada
+    // se o material não for encontrado (ver CelestialMaterials).
+    void Spawn(Vector3 pos, float radius, Color color, string materialName)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         go.transform.position = pos;
         go.transform.localScale = Vector3.one * radius * 2f; 
-        go.GetComponent<Renderer>().material.color = color;
+        CelestialMaterials.Apply(go, materialName, color);
         spawned.Add(go);
     }
 

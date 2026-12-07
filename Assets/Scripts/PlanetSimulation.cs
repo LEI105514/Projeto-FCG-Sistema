@@ -13,12 +13,14 @@ public class PlanetSimulation : MonoBehaviour
     [SerializeField] private TextAsset rulesFile;
     [SerializeField] private float r = 3f;
 
-    private LSystemEngine engine;
+    private PlanetLSystem.LSystemEngine engine;
     private int view;
 
     private void Start()
     {
-        engine = LSystemEngine.FromText(rulesFile.text);
+        // Usa o espaçamento das órbitas escolhido no menu (Phase 1 > Orbit spacing).
+        r = GameSettings.radius;
+        engine = PlanetLSystem.LSystemEngine.FromText(rulesFile.text);
         view = 0;
         Draw();
     }
@@ -81,15 +83,15 @@ public class PlanetSimulation : MonoBehaviour
             switch (s.id)
             {
                 case "n":   // nuvem
-                    CreateSphere(Vector3.zero, r * 4f, new Color(0.6f, 0.6f, 0.7f));
+                    CreateSphere(Vector3.zero, r * 4f, new Color(0.6f, 0.6f, 0.7f), "M_Nebula");
                     break;
 
                 case "p":   // proto-estrela
-                    CreateSphere(Vector3.zero, 2f, Color.red);
+                    CreateSphere(Vector3.zero, 2f, Color.red, "M_ProtoStar");
                     break;
 
                 case "e":   // estrela
-                    CreateSphere(Vector3.zero, 3f, Color.yellow);
+                    CreateSphere(Vector3.zero, 3f, Color.yellow, "M_Star");
                     break;
 
                 case "d1":
@@ -106,21 +108,21 @@ public class PlanetSimulation : MonoBehaviour
                     CreateRing(r * orbitIndex);
                     break;
 
-                case "m":   // planetesimal
+                case "M":   // planetesimal
                     orbitIndex++;
-                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 0.3f, Color.gray);
+                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 0.3f, Color.gray, "M_Planetesimal");
                     moonCount = 0;
                     break;
 
                 case "N":   // proto-planeta
                     orbitIndex++;
-                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 0.6f, new Color(1f, 0.6f, 0.2f));
+                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 0.6f, new Color(1f, 0.6f, 0.2f), "M_Protoplanet");
                     moonCount = 0;
                     break;
 
                 case "P":   // planeta
                     orbitIndex++;
-                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 1f, Color.cyan);
+                    currentBody = CreateSphere(OrbitPosition(orbitIndex), 1f, Color.cyan, "M_Planet");
                     moonCount = 0;
                     break;
 
@@ -129,7 +131,7 @@ public class PlanetSimulation : MonoBehaviour
                     {
                         float angle = moonCount * 2.8f;   // ângulo em radianos
                         Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 1.5f;
-                        currentBody = CreateSphere(currentBody.transform.position + offset, 0.25f, Color.white);
+                        currentBody = CreateSphere(currentBody.transform.position + offset, 0.25f, Color.white, "M_Moon");
                         moonCount++;
                     }
                     break;
@@ -153,13 +155,15 @@ public class PlanetSimulation : MonoBehaviour
         return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (r * i);
     }
 
-    private GameObject CreateSphere(Vector3 position, float size, Color color)
+    // Cria uma esfera com o material (textura) indicado; a cor só é usada
+    // se o material não for encontrado (ver CelestialMaterials).
+    private GameObject CreateSphere(Vector3 position, float size, Color color, string materialName)
     {
         GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         obj.transform.SetParent(transform);
         obj.transform.position = position;
         obj.transform.localScale = Vector3.one * size;
-        obj.GetComponent<Renderer>().material.color = color;
+        CelestialMaterials.Apply(obj, materialName, color);
         return obj;
     }
 
@@ -170,7 +174,7 @@ public class PlanetSimulation : MonoBehaviour
         {
             float angle = 2f * Mathf.PI * k / count;
             Vector3 pos = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-            CreateSphere(pos, 0.2f, new Color(0.8f, 0.7f, 0.5f));
+            CreateSphere(pos, 0.2f, new Color(0.8f, 0.7f, 0.5f), "M_RockRing");
         }
     }
 
@@ -180,7 +184,7 @@ public class PlanetSimulation : MonoBehaviour
         obj.transform.SetParent(transform);
         obj.transform.position = new Vector3(0f, -0.2f, 0f);
         obj.transform.localScale = new Vector3(radius * 2f, 0.02f, radius * 2f);
-        obj.GetComponent<Renderer>().material.color = new Color(0.5f, 0.3f, 0.2f);
+        CelestialMaterials.Apply(obj, "M_GasRing", new Color(0.5f, 0.3f, 0.2f));
     }
 
     private void OnGUI()
