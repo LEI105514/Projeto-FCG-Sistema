@@ -5,6 +5,7 @@ public class SimulationManager : MonoBehaviour
 {
     public ConfigReader config;
     public int seed = 1;
+    public ExploreMode exploreMode;
 
     LSystemEngine engine;
     List<GameObject> spawned = new List<GameObject>();
@@ -39,8 +40,13 @@ public class SimulationManager : MonoBehaviour
             s.spin += s.alpha * Time.deltaTime;
         }
 
-        if (Input.GetKeyDown(KeyCode.RightArrow)) { engine.StepForward(); Draw(); }
-        if (Input.GetKeyDown(KeyCode.LeftArrow)) { engine.StepBack(); Draw(); }
+        if (!exploreMode.isExploring)
+        {
+            if (Input.GetKeyDown(KeyCode.RightArrow)) { engine.StepForward(); Draw(); }
+            if (Input.GetKeyDown(KeyCode.LeftArrow)) { engine.StepBack(); Draw(); }
+            if (engine.Finished) exploreMode.ShowExploreButton();
+            else exploreMode.HideExploreButton();
+        }
     }
 
     //a tartaruga completa esta no SystemBuilder.
