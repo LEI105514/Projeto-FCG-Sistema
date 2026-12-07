@@ -96,19 +96,19 @@ public class SystemBuilder
     {
         switch (s.name)
         {
-            case "Nv": Sphere(s, turtle, ctx, cfg.radiusStar * 3f, 0f, Color.gray); break;
-            case "Eb": Sphere(s, turtle, ctx, cfg.radiusStar, cfg.massStar, new Color(1f, 0.5f, 0f)); break;
-            case "Ea": Sphere(s, turtle, ctx, cfg.radiusStar, cfg.massStar, Color.yellow); break;
-            case "Pc": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, Color.gray); break;
-            case "Pb": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, new Color(0.6f, 0.4f, 0.2f)); break;
-            case "Pa": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, Color.cyan); break;
-            case "La": Sphere(s, turtle, ctx, cfg.radiusMoon, cfg.massMoon, Color.white); break;
-            case "G1": Ring(turtle, ctx, cfg.ringWidthG, new Color(0.8f, 0.7f, 0.5f)); ctx.lastObject = s; break;
-            case "R1": Ring(turtle, ctx, cfg.ringWidthR, new Color(0.6f, 0.6f, 0.65f)); ctx.lastObject = s; break;
+            case "Nv": Sphere(s, turtle, ctx, cfg.radiusStar * 3f, 0f, "Nv"); break;
+            case "Eb": Sphere(s, turtle, ctx, cfg.radiusStar, cfg.massStar, "Eb"); break;
+            case "Ea": Sphere(s, turtle, ctx, cfg.radiusStar, cfg.massStar, "Ea"); break;
+            case "Pc": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, "Pc"); break;
+            case "Pb": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, "Pb"); break;
+            case "Pa": Sphere(s, turtle, ctx, cfg.radiusPlanet, cfg.massPlanet, "Pa"); break;
+            case "La": Sphere(s, turtle, ctx, cfg.radiusMoon, cfg.massMoon, "La"); break;
+            case "G1": Ring(turtle, ctx, cfg.ringWidthG, "G1"); ctx.lastObject = s; break;
+            case "R1": Ring(turtle, ctx, cfg.ringWidthR, "R1"); ctx.lastObject = s; break;
         }
     }
 
-    void Sphere(LSystemSymbol s, Turtle turtle, FrameCtx ctx, float radius, float mass, Color color)
+    void Sphere(LSystemSymbol s, Turtle turtle, FrameCtx ctx, float radius, float mass, string material)
     {
         Transform parent = ctx.frame;
 
@@ -130,7 +130,7 @@ public class SystemBuilder
         body.transform.localPosition = turtle.t;
         body.transform.localRotation = turtle.Orientation;
         body.transform.localScale = Vector3.one * radius * 2f;
-        body.GetComponent<Renderer>().material.color = color;
+        body.GetComponent<Renderer>().material = NewMaterial(material);
 
         if (s.IsOrbital)
         {
@@ -144,7 +144,7 @@ public class SystemBuilder
     }
 
     // Anel com raio interior |t| e exterior |t| + largura, no plano definido por h e l.
-    void Ring(Turtle turtle, FrameCtx ctx, float width, Color color)
+    void Ring(Turtle turtle, FrameCtx ctx, float width, string material)
     {
         float inner = turtle.t.magnitude;
 
@@ -153,7 +153,7 @@ public class SystemBuilder
         go.transform.localPosition = Vector3.zero;      
         go.transform.localRotation = turtle.Orientation;     
         go.AddComponent<MeshFilter>().mesh = RingMesh(inner, inner + width, 96);
-        go.AddComponent<MeshRenderer>().material = NewMaterial(color);
+        go.AddComponent<MeshRenderer>().material = NewMaterial(material);
     }
 
     static Mesh RingMesh(float ri, float ro, int seg)
@@ -190,16 +190,18 @@ public class SystemBuilder
         return m;
     }
 
-    static Material NewMaterial(Color color)
+    static Material NewMaterial(string materialName)
     {
-        if (baseMaterial == null)
+        Material m = Resources.Load<Material>("Materials/" + materialName);
+
+        if (m == null)
         {
-            GameObject tmp = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            baseMaterial = tmp.GetComponent<Renderer>().sharedMaterial;
-            Object.Destroy(tmp);
+            Debug.LogError("Material não encontrado: " + materialName);
+            return null;
         }
-        Material m = new Material(baseMaterial);
-        m.color = color;
+
+        //m = new Material(m);
+
         return m;
     }
 }
