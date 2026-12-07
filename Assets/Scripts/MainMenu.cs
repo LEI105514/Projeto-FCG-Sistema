@@ -11,29 +11,12 @@ public class MainMenu : MonoBehaviour
     [Tooltip("Painel que aparece quando o menu abre.")]
     public GameObject firstPanel;
 
-    [Header("Fase 1 - Espaçamento das órbitas")]
-    public TMP_Text radiusLabel;        // texto que mostra o valor atual
-    public Slider radiusSlider;         // slider que altera o valor
-    public float minRadius = 1f;
-    public float maxRadius = 10f;
-
     [Header("Fase 2 - Seed")]
     public TMP_Text seedLabel;          // texto que mostra a seed atual
     public int maxSeed = 99999;         // valor máximo da seed
 
     void Start()
     {
-        // Configura o slider com os limites e o valor guardado
-        if (radiusSlider != null)
-        {
-            radiusSlider.minValue = minRadius;
-            radiusSlider.maxValue = maxRadius;
-            radiusSlider.wholeNumbers = true;
-            radiusSlider.value = GameSettings.radius;
-            radiusSlider.onValueChanged.AddListener(OnRadiusChanged);
-        }
-
-        UpdateRadiusLabel();
         UpdateSeedLabel();
 
         // Mostra apenas o painel inicial
@@ -49,21 +32,6 @@ public class MainMenu : MonoBehaviour
             if (p != null)
                 p.SetActive(p == panel);
     }
-
-
-    void OnRadiusChanged(float value)
-    {
-        GameSettings.radius = value;
-        UpdateRadiusLabel();
-    }
-
-    // Atualiza o número que aparece ao lado de "Orbit spacing"
-    void UpdateRadiusLabel()
-    {
-        if (radiusLabel != null)
-            radiusLabel.text = GameSettings.radius.ToString("0");
-    }
-
 
     // Muda a seed
     public void ChangeSeed(int amount)

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 using PlanetLSystem;
 
 // Este script liga o motor de derivação ao ecrã:
@@ -12,55 +14,158 @@ public class PlanetSimulation : MonoBehaviour
 {
     [SerializeField] private TextAsset rulesFile;
     [SerializeField] private float r = 3f;
+    [SerializeField] private float autoInterval = 1f;
 
     private PlanetLSystem.LSystemEngine engine;
     private int view;
 
+    private bool autoPlay;
+    private float autoTimer;
+    private float rInput;
+
+    private PauseMenu pause;
+
+    [Header("Interface (objetos do Canvas da cena)")]
+    [SerializeField] private TMP_Text infoText;
+    [SerializeField] private Button backButton;
+    [SerializeField] private Button forwardButton;
+    [SerializeField] private Button autoButton;
+    [SerializeField] private TMP_Text autoButtonLabel;
+    [SerializeField] private Button restartButton;
+    [SerializeField] private Slider intervalSlider;
+    [SerializeField] private TMP_Text intervalLabel;
+    [SerializeField] private Slider radiusSlider;
+    [SerializeField] private TMP_Text radiusLabel;
+
     private void Start()
     {
-        // Usa o espaçamento das órbitas escolhido no menu (Phase 1 > Orbit spacing).
         r = GameSettings.radius;
+        rInput = r;
+
         engine = PlanetLSystem.LSystemEngine.FromText(rulesFile.text);
+        DeriveAll();
         view = 0;
+
+        OrbitCamera.AttachToMainCamera();
+        pause = gameObject.AddComponent<PauseMenu>();
+
+        BackToMenu back = FindAnyObjectByType<BackToMenu>();
+        if (back != null) back.UseEscape = false;
+
+        SetupUI();
         Draw();
     }
 
-     private void Update()
+    private void SetupUI()
     {
-        if (Input.GetKeyDown(KeyCode.RightArrow)) 
-            Forward();
-        if (Input.GetKeyDown(KeyCode.LeftArrow))
-            Back();
-        if (Input.GetKeyDown(KeyCode.R))
-            Restart();
+        if (backButton != null)    backButton.onClick.AddListener(() => { autoPlay = false; Back(); });
+        if (forwardButton != null) forwardButton.onClick.AddListener(() => { autoPlay = false; Forward(); });
+        if (autoButton != null)    autoButton.onClick.AddListener(ToggleAuto);
+        if (restartButton != null) restartButton.onClick.AddListener(Restart);
+
+        if (intervalSlider != null)
+        {
+            intervalSlider.minValue = 0.2f;
+            intervalSlider.maxValue = 5f;
+            intervalSlider.value = autoInterval;
+            intervalSlider.onValueChanged.AddListener(v => autoInterval = v);
+        }
+        if (radiusSlider != null)
+        {
+            radiusSlider.minValue = 1f;
+            radiusSlider.maxValue = 10f;
+            radiusSlider.value = r;
+            radiusSlider.onValueChanged.AddListener(v => rInput = v);
+        }
+    }
+
+    private void RefreshUI()
+    {
+        if (infoText != null)
+        {
+            string text = "Passo " + view + " / " + engine.LastStep + ":  " + engine.WordToString(view);
+            if (AtEnd) text += "\n<color=#4FD8FF>Evolução terminada</color> (a palavra seguinte seria igual).";
+            infoText.text = text;
+        }
+
+        if (backButton != null)    backButton.interactable = view > 0;
+        if (forwardButton != null) forwardButton.interactable = !AtEnd;
+        if (autoButton != null)    autoButton.interactable = !AtEnd;
+        if (autoButtonLabel != null) autoButtonLabel.text = autoPlay ? "Parar" : "Automático";
+
+        if (intervalLabel != null) intervalLabel.text = "Intervalo automático: " + autoInterval.ToString("0.0") + " s";
+        if (radiusLabel != null)
+            radiusLabel.text = "Raio das órbitas (r): " + rInput.ToString("0.0") +
+                               (Mathf.Approximately(rInput, r) ? "" : "  <size=80%>(Reiniciar para aplicar)</size>");
+    }
+
+    private void DeriveAll()
+    {
+        while (engine.Step()) { }
+    }
+
+    private void Update()
+    {
+        if (pause != null && pause.IsPaused) return;
+
+        if (Input.GetKeyDown(KeyCode.RightArrow)) { autoPlay = false; Forward(); }
+        if (Input.GetKeyDown(KeyCode.LeftArrow))  { autoPlay = false; Back(); }
+        if (Input.GetKeyDown(KeyCode.Space))      ToggleAuto();
+        if (Input.GetKeyDown(KeyCode.R))          Restart();
+
+        if (autoPlay)
+        {
+            autoTimer += Time.deltaTime;
+            if (autoTimer >= autoInterval)
+            {
+                autoTimer = 0f;
+                Forward();
+            }
+            if (AtEnd) autoPlay = false;
+        }
+
+        RefreshUI();
     }
 
     private void Forward()
     {
         if (view < engine.LastStep)
-            view++;                 // ja tinha sido calculado (depois de recuar)
-        else if (engine.Step())
-            view++;                 // calcula um passo novo
-        Draw();
+        {
+            view++;
+            Draw();
+        }
     }
 
     private void Back()
     {
-        if (view > 0) 
+        if (view > 0)
+        {
             view--;
-        Draw();
+            Draw();
+        }
+    }
+
+    private void ToggleAuto()
+    {
+        if (AtEnd) { autoPlay = false; return; }
+        autoPlay = !autoPlay;
+        autoTimer = 0f;
     }
 
     private void Restart()
     {
+        r = rInput;
+        GameSettings.radius = r;
+        autoPlay = false;
         engine.Reset();
+        DeriveAll();
         view = 0;
         Draw();
     }
 
     private bool AtEnd
     {
-        get { return engine.Finished && view == engine.LastStep; }
+        get { return view == engine.LastStep; }
     }
 
     // Apaga tudo o que estava desenhado e desenha a palavra do passo "view".
@@ -155,8 +260,6 @@ public class PlanetSimulation : MonoBehaviour
         return new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (r * i);
     }
 
-    // Cria uma esfera com o material (textura) indicado; a cor só é usada
-    // se o material não for encontrado (ver CelestialMaterials).
     private GameObject CreateSphere(Vector3 position, float size, Color color, string materialName)
     {
         GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -185,18 +288,5 @@ public class PlanetSimulation : MonoBehaviour
         obj.transform.position = new Vector3(0f, -0.2f, 0f);
         obj.transform.localScale = new Vector3(radius * 2f, 0.02f, radius * 2f);
         CelestialMaterials.Apply(obj, "M_GasRing", new Color(0.5f, 0.3f, 0.2f));
-    }
-
-    private void OnGUI()
-    {
-        GUIStyle style = new GUIStyle(GUI.skin.label);
-        style.fontSize = 22;
-        style.normal.textColor = Color.white;
-
-        string text = "Passo " + view + ": " + engine.WordToString(view);
-        if (AtEnd) text += "\nEvolução terminada.";
-        text += "\n[seta dir.] avançar   [seta esq.] recuar   [R] reiniciar";
-
-        GUI.Label(new Rect(10, 10, Screen.width - 20, 150), text, style);
     }
 }

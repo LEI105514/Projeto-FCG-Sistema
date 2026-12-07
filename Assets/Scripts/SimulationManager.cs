@@ -24,6 +24,7 @@ public class SimulationManager : MonoBehaviour
             engine = new LSystemEngine(config.axiom, config.productions, seed, BuildStartWord());
             builder = new SystemBuilder(config, config.c * SimulationSettings.orbitScale);
             pause = gameObject.AddComponent<PauseMenu>();
+            OrbitCamera.AttachToMainCamera();   // câmara controlável com o rato (rodar, zoom, deslocar)
             cam = Camera.main;
             if (cam != null) { camStartPos = cam.transform.position; camStartRot = cam.transform.rotation; }
             Time.timeScale = 1f;
@@ -81,10 +82,8 @@ public class SimulationManager : MonoBehaviour
         string word = string.Join(" ", engine.CurrentWord);
         GUI.Label(new Rect(10, 10, 1200, 30), "Passo " + engine.currentStep + ": " + word);
 
-        string info;
-        info = engine.Finished
-            ? "Evolução terminada. [←] recuar  [ESC] pausa"
-            : "[←] recuar  [→] avançar [ESC] pausa";
-        GUI.Label(new Rect(10, 40, 1200, 30), info);
+        // As instruções das teclas estão no painel Controls do menu.
+        if (engine.Finished)
+            GUI.Label(new Rect(10, 40, 1200, 30), "Evolução terminada.");
     }
 }
