@@ -2,24 +2,32 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 
+//A classe encarregue de coordenar o Menu Inicial com botões do Canvas + painéis de configuração desenhados com OnGUI
 public class MainMenu : MonoBehaviour
 {
+    //Painel atualmente abero
     enum Panel { None, Radius, Word }
     Panel panel = Panel.None;
+    //Valor do slider enquanto o utilizador edita
     float scaleInput = 1f;
+    //Texto da palavra enquanto o utilizador edita
     string wordInput = "";
+    //Mensagens de erro se a palavra for inválida
     string wordError = "";
+    //Estilos do OnGUI (criados uma só vez)
     GUIStyle label, button, field;
 
     void Start()
     {
-        Time.timeScale = 1f;   // caso se venha do menu de pausa
+        //Se vier do Menu 'esc' 
+        Time.timeScale = 1f;
     }
 
+    //Botão que fecha a aplicação
     public void ExitGame()
     {
         Debug.Log("Exit Game carregado");
-
+    //Se tiver no editor pára o Play
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -27,17 +35,20 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
+    //Começa uma simulação
     public void StartGame()
     {
                 SceneManager.LoadScene("Simulation");
     }
 
+    //Abre o painel da escala, partindo do valor guardado
     public void RadiusButton()
     {
         scaleInput = SimulationSettings.orbitScale;
         OpenPanel(Panel.Radius);
     }
 
+    //Abre o painel da palavra, partindo da palavra guardada
     public void LoadedWordButton()
     {
         wordInput = SimulationSettings.customWord;
@@ -45,23 +56,27 @@ public class MainMenu : MonoBehaviour
         OpenPanel(Panel.Word);
     }
 
+    //Abre um painel e desativa os botões do Canvas para não serem clicados por trás
     void OpenPanel(Panel p)
     {
         panel = p;
         UiUtil.SetUiInteractable(false);   // os outros botões ficam inativos enquanto o painel do loaded word esta aberto
     }
 
+    //Fecha o painel e reativa os botões
     void ClosePanel()
     {
         panel = Panel.None;
         UiUtil.SetUiInteractable(true);
     }
 
+    //ESC fecha o painel aberto
     void Update()
     {
         if (panel != Panel.None && Input.GetKeyDown(KeyCode.Escape)) ClosePanel();
     }
 
+    //Esta parte representa a UI toda feita com o OnGUI, o menu inicial é uma combinação de Canvas e OnGUI
     void OnGUI()
     {
         if (label == null)
