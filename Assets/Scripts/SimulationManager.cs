@@ -3,76 +3,88 @@ using System.Collections.Generic;
 
 public class SimulationManager : MonoBehaviour
 {
-    public ConfigReader config;   
+    public ConfigReader config;
     public int seed = 1;
 
     LSystemEngine engine;
     List<GameObject> spawned = new List<GameObject>();
 
+    SystemBuilder builder;                  // interpreta a palavra com a tartaruga
+    PauseMenu pause;                        // menu ESC
+    Camera cam;
+    Vector3 camStartPos;
+    Quaternion camStartRot;
+
     void Update()
     {
-        
+
         if (engine == null)
         {
-            // Usa a seed escolhida no menu (Phase 2 > Seed), guardada em GameSettings.
             seed = GameSettings.seed;
-            engine = new LSystemEngine(config.axiom, config.productions, seed);
+            engine = new LSystemEngine(config.axiom, config.productions, seed, BuildStartWord());
+            builder = new SystemBuilder(config, config.c * SimulationSettings.orbitScale);
+            pause = gameObject.AddComponent<PauseMenu>();
+            cam = Camera.main;
+            if (cam != null) { camStartPos = cam.transform.position; camStartRot = cam.transform.rotation; }
+            Time.timeScale = 1f;
             Draw();
         }
 
-        if (Input.GetKeyDown(KeyCode.RightArrow)) { engine.StepForward(); Draw(); }
-        if (Input.GetKeyDown(KeyCode.LeftArrow))  { engine.StepBack();    Draw(); }
-    }
+        if (pause.IsPaused) return;
 
-    void Draw()
-    {
-        foreach (GameObject g in spawned) Destroy(g);
-        spawned.Clear();
-
-        Vector3 local = Vector3.zero;    
-        Vector3 origin = Vector3.zero;   
-        Stack<(Vector3, Vector3)> stack = new Stack<(Vector3, Vector3)>();
-
+        // as orbitas e a rotacao propria avancam com o tempo (beta e alpha)
         foreach (LSystemSymbol s in engine.CurrentWord)
         {
-            switch (s.name)
-            {
-                case "ff": local += Vector3.forward * config.c; break;
-                case "[_":
-                    stack.Push((local, origin));
-                    origin += local;       
-                    local = Vector3.zero;
-                    break;
-                case "_]":
-                    (local, origin) = stack.Pop();
-                    break;
-                case "Nv": Spawn(origin + local, 3f, Color.gray, "M_Nebula"); break;
-                case "Eb": Spawn(origin + local, config.radiusStar, new Color(1f, 0.5f, 0f), "M_ProtoStar"); break;
-                case "Ea": Spawn(origin + local, config.radiusStar, Color.yellow, "M_Star"); break;
-                case "Pc": Spawn(origin + local, config.radiusPlanet, Color.gray, "M_Planetesimal"); break;
-                case "Pb": Spawn(origin + local, config.radiusPlanet, new Color(0.6f, 0.4f, 0.2f), "M_Protoplanet"); break;
-                case "Pa": Spawn(origin + local, config.radiusPlanet, Color.cyan, "M_Planet"); break;
-                case "La": Spawn(origin + local, config.radiusMoon, Color.white, "M_Moon"); break;
-            }
+            if (!s.IsOrbital) continue;
+            s.angle += s.beta * Time.deltaTime;
+            s.spin += s.alpha * Time.deltaTime;
         }
+
+        if (Input.GetKeyDown(KeyCode.RightArrow)) { engine.StepForward(); Draw(); }
+        if (Input.GetKeyDown(KeyCode.LeftArrow)) { engine.StepBack(); Draw(); }
     }
 
-    // Cria uma esfera com o material (textura) indicado; a cor só é usada
-    // se o material não for encontrado (ver CelestialMaterials).
-    void Spawn(Vector3 pos, float radius, Color color, string materialName)
+    //a tartaruga completa esta no SystemBuilder.
+    void Draw()
     {
-        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        go.transform.position = pos;
-        go.transform.localScale = Vector3.one * radius * 2f; 
-        CelestialMaterials.Apply(go, materialName, color);
-        spawned.Add(go);
+        foreach (GameObject g in spawned) { g.SetActive(false); Destroy(g); }
+        spawned.Clear();
+
+        GameObject root = new GameObject("SystemRoot");
+        builder.Build(engine.CurrentWord, root.transform);
+        spawned.Add(root);
     }
 
-    
+    // Palavra inicial escolhida no botao Loaded Word (null, usa o axioma do ficheiro)
+    List<LSystemSymbol> BuildStartWord()
+    {
+        List<string> tokens; string error;
+        if (string.IsNullOrEmpty(SimulationSettings.customWord)) return null;
+        if (!SimulationSettings.TryParseWord(SimulationSettings.customWord, out tokens, out error)) return null;
+
+        List<LSystemSymbol> word = new List<LSystemSymbol>();
+        foreach (string t in tokens)
+        {
+            LSystemSymbol s = new LSystemSymbol(t);
+            if (s.IsOrbital)
+                foreach (Production p in config.productions)
+                    foreach (LSystemSymbol b in p.body)
+                        if (b.name == s.name && s.beta == 0f) { s.alpha = b.alpha; s.beta = b.beta; }
+            word.Add(s);
+        }
+        return word;
+    }
+
     void OnGUI()
     {
-        if (engine == null) return;
+        if (engine == null || pause.IsPaused) return;
         string word = string.Join(" ", engine.CurrentWord);
         GUI.Label(new Rect(10, 10, 1200, 30), "Passo " + engine.currentStep + ": " + word);
+
+        string info;
+        info = engine.Finished
+            ? "Evolução terminada. [←] recuar  [ESC] pausa"
+            : "[←] recuar  [→] avançar [ESC] pausa";
+        GUI.Label(new Rect(10, 40, 1200, 30), info);
     }
 }
